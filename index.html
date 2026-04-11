@@ -3,36 +3,47 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arcane Scribe - v1.3</title>
+    <title>Arcane Scribe - v1.4</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
         :root { --gold: #d4af37; --bg: #1a1a1d; --card: #2a2a2e; --text: #e0e0e0; --special: #9b59b6; }
         body { font-family: 'Segoe UI', serif; margin: 0; background-color: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
+        
         header { background: #2c2c2e; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--gold); }
+        
         .tab-bar { display: flex; background: #252527; padding: 10px 30px 0 30px; gap: 5px; border-bottom: 1px solid #444; overflow-x: auto; }
         .tab { padding: 10px 20px; background: #333; border: 1px solid #444; border-bottom: none; border-radius: 8px 8px 0 0; cursor: pointer; color: #aaa; white-space: nowrap; }
         .tab.active { background: var(--gold); color: #111; font-weight: bold; }
+        .tab-options { background: #4e342e; color: #fff; }
+
+        .book-stats { background: #252527; padding: 15px 30px; display: flex; gap: 20px; font-size: 14px; border-bottom: 1px solid #444; }
+        .content-area { padding: 30px; flex-grow: 1; }
         
-        /* Setup Modal Styles */
+        .spell-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+        .spell-card { background: var(--card); border: 1px solid #444; border-radius: 8px; padding: 15px; position: relative; }
+        .spell-card.completed { border-left: 5px solid #2ecc71; }
+        .spell-card.specialist { border-top: 3px solid var(--special); }
+        
+        .progress-container { margin: 10px 0; background: #111; height: 12px; border-radius: 6px; overflow: hidden; position: relative; }
+        .progress-bar { height: 100%; background: var(--gold); transition: width 0.3s; }
+        .progress-text { position: absolute; width: 100%; text-align: center; font-size: 9px; line-height: 12px; color: white; font-weight: bold; }
+
+        /* Modals & Forms */
         .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 1000; }
         .modal-box { background: var(--card); padding: 25px; border-radius: 8px; width: 95%; max-width: 650px; border: 1px solid var(--gold); overflow-y: auto; max-height: 90vh; }
-        .instructions { background: #111; padding: 15px; border-radius: 6px; font-size: 13px; color: #aaa; line-height: 1.6; margin-top: 15px; border: 1px solid #333; }
-        .instructions code { color: var(--gold); background: #222; padding: 2px 4px; }
-        
-        .qr-section { background: white; padding: 10px; display: inline-block; border-radius: 4px; margin-top: 10px; }
-        input { width: 100%; padding: 10px; margin: 8px 0; border-radius: 4px; border: 1px solid #444; background: #111; color: white; box-sizing: border-box; }
-        .btn { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; margin-top: 5px; }
+        input, select, textarea { width: 100%; padding: 10px; margin: 8px 0; border-radius: 4px; border: 1px solid #444; background: #111; color: white; box-sizing: border-box; }
+        .btn { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
         .btn-gold { background: var(--gold); color: #111; }
         
-        .content-area { padding: 30px; flex-grow: 1; }
-        .spell-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
-        .spell-card { background: var(--card); border: 1px solid #444; border-radius: 8px; padding: 15px; }
+        .instructions { background: #111; padding: 15px; border-radius: 6px; font-size: 12px; color: #aaa; line-height: 1.5; margin-top: 10px; border: 1px solid #333; }
+        #gas-code { width: 100%; height: 120px; font-family: monospace; background: #000; color: #2ecc71; font-size: 10px; margin-top: 10px; }
+        .fab { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: #2ecc71; color: #111; font-size: 30px; border: none; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
     </style>
 </head>
 <body>
 
 <header>
-    <h1 style="margin:0; font-size: 22px;">📜 Arcane Scribe <span style="font-size:12px; opacity:0.6;">v1.3</span></h1>
+    <h1 style="margin:0; font-size: 22px;">📜 Arcane Scribe <span style="font-size:12px; opacity:0.6;">v1.4</span></h1>
     <div>
         <button class="btn btn-gold" onclick="syncToCloud()">☁️ Save</button>
         <button class="btn" style="background: #555; color: white;" onclick="openSetup()">⚙️ Setup & Share</button>
@@ -40,118 +51,147 @@
 </header>
 
 <div class="tab-bar" id="tab-bar"></div>
-<div class="book-stats" id="book-stats" style="background: #252527; padding: 10px 30px; font-size: 14px;"></div>
+<div class="book-stats" id="book-stats"></div>
 
 <main class="content-area">
     <div id="spell-list" class="spell-grid"></div>
+    
+    <div id="options-view" style="display:none;">
+        <div class="modal-box" style="width: 100%; max-width: 600px; border: none; background: transparent;">
+            <h3>App Configuration</h3>
+            <div style="background: #252527; padding: 20px; border-radius: 8px;">
+                <label>Max Pages per Spellbook</label>
+                <input type="number" id="opt-max-pages" value="100" onchange="updateOptions()">
+                
+                <label>Base Scribing Hours (Per Level)</label>
+                <input type="number" id="opt-base-hours" value="2" onchange="updateOptions()">
+                
+                <label>Base Scribing Gold (Per Level)</label>
+                <input type="number" id="opt-base-gold" value="50" onchange="updateOptions()">
+                
+                <button class="btn" style="margin-top:20px; background:#c0392b; color:white;" onclick="clearLocalData()">Reset All Data</button>
+            </div>
+        </div>
+    </div>
 </main>
+
+<button class="fab" id="add-btn" onclick="openSpellModal()">+</button>
 
 <div id="setup-modal" class="modal">
     <div class="modal-box">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-            <h2 style="color:var(--gold); margin:0;">🔌 Database Setup & Share</h2>
-            <button onclick="closeModals()" style="background:none; border:none; color:#888; font-size:24px; cursor:pointer;">&times;</button>
-        </div>
-
-        <div style="display:flex; gap:20px; margin-top:20px; flex-wrap:wrap;">
+        <h2 style="color:var(--gold); margin-top:0;">🔌 Database Setup</h2>
+        <div style="display:flex; gap:20px; flex-wrap:wrap;">
             <div style="flex:1; min-width:280px;">
-                <label>Apps Script Web App URL</label>
-                <input type="text" id="setup-url" placeholder="https://script.google.com/macros/s/.../exec">
-                <button class="btn btn-gold" style="width:100%;" onclick="saveSetup()">Connect & Pull Data</button>
+                <label>Google Apps Script URL</label>
+                <input type="text" id="setup-url" placeholder="Paste URL here...">
+                <button class="btn btn-gold" style="width:100%" onclick="saveSetup()">Connect & Pull</button>
                 
-                <div id="share-area" style="display:none; margin-top:20px;">
-                    <label>Shareable Link (with URL embedded)</label>
-                    <div style="display:flex; gap:5px;">
-                        <input type="text" id="short-link" readonly style="font-size:11px;">
-                        <button class="btn" style="background:#3498db; color:white;" onclick="copyLink()">Copy</button>
-                    </div>
-                    <div class="qr-section" id="qrcode"></div>
-                    <p style="font-size:10px; color:#888; margin-top:5px;">Scan this to open the app on another device with your database linked.</p>
+                <div id="share-area" style="display:none; margin-top:20px; text-align:center;">
+                    <div style="background:white; padding:10px; display:inline-block;" id="qrcode"></div>
+                    <input type="text" id="short-link" readonly style="font-size:10px; margin-top:10px;">
+                    <button class="btn" style="background:#3498db; color:white; width:100%;" onclick="copyLink()">Copy Share Link</button>
                 </div>
             </div>
-
+            
             <div style="flex:1; min-width:280px;">
                 <div class="instructions">
-                    <h4 style="margin-top:0; color:var(--gold);">🛠️ Setup Instructions</h4>
-                    <ol style="padding-left:20px;">
-                        <li>Create a <strong>Google Sheet</strong>.</li>
-                        <li>Create tabs named after your spellbooks (e.g., <code>Main Book</code>).</li>
-                        <li>On each tab, add headers in row 1: <br><code>name</code>, <code>level</code>, <code>hours</code>, <code>special</code>, <code>completed</code>, <code>notes</code>.</li>
-                        <li>Go to <strong>Extensions > Apps Script</strong>, paste the deployment code, and <strong>Deploy as Web App</strong>.</li>
-                        <li>Set access to <strong>"Anyone"</strong> and copy the URL here!</li>
-                    </ol>
+                    <strong>1. Prepare Sheet:</strong> Name tabs after books. Row 1: <code>name</code>, <code>level</code>, <code>hours</code>, <code>special</code>, <code>completed</code>, <code>notes</code>.<br>
+                    <strong>2. Script:</strong> Extensions > Apps Script. Paste code:
+                    <textarea id="gas-code" readonly>
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let bookData = {};
+  ss.getSheets().forEach(s => {
+    let data = s.getDataRange().getValues();
+    let spells = [];
+    if(data.length > 1) {
+      let headers = data[0];
+      for(let i=1; i<data.length; i++) {
+        let obj = {};
+        headers.forEach((h, idx) => obj[h] = data[i][idx]);
+        spells.push(obj);
+      }
+    }
+    bookData[s.getName()] = spells;
+  });
+  return ContentService.createTextOutput(JSON.stringify({books: bookData})).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const p = JSON.parse(e.postData.contents);
+  if(p.action === 'saveData') {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    Object.keys(p.books).forEach(name => {
+      let s = ss.getSheetByName(name) || ss.insertSheet(name);
+      s.clear();
+      let spells = p.books[name];
+      if(spells.length > 0) {
+        let headers = Object.keys(spells[0]);
+        let rows = [headers, ...spells.map(sp => headers.map(h => sp[h]))];
+        s.getRange(1, 1, rows.length, headers.length).setValues(rows);
+      }
+    });
+    return ContentService.createTextOutput(JSON.stringify({status: "success"})).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+                    </textarea>
                 </div>
             </div>
+        </div>
+        <button class="btn" style="width:100%; margin-top:10px; background:#444; color:white;" onclick="closeModals()">Close</button>
+    </div>
+</div>
+
+<div id="spell-modal" class="modal">
+    <div class="modal-box" style="max-width:400px;">
+        <h3 id="modal-title">Scribe Spell</h3>
+        <input type="hidden" id="s-id">
+        <input type="text" id="s-name" placeholder="Spell Name">
+        <select id="s-level" onchange="calculateTranscription()">
+            <option value="1">1st Level</option><option value="2">2nd Level</option><option value="3">3rd Level</option>
+            <option value="4">4th Level</option><option value="5">5th Level</option><option value="6">6th Level</option>
+            <option value="7">7th Level</option><option value="8">8th Level</option><option value="9">9th Level</option>
+            <option value="0">Cantrip</option>
+        </select>
+        <label>Current Hours Scribed</label>
+        <input type="number" id="s-hours" value="0" step="0.5" oninput="calculateTranscription()">
+        
+        <label style="display:flex; align-items:center; color:var(--special); cursor:pointer;">
+            <input type="checkbox" id="s-special" style="width:auto; margin-right:10px;" onchange="calculateTranscription()"> Class Specialty (Half Time/Gold)
+        </label>
+        
+        <div id="calc-results" style="background:#111; padding:10px; margin:10px 0; font-size:12px; border-left:3px solid var(--gold);"></div>
+        
+        <label><input type="checkbox" id="s-completed" style="width:auto;"> Completed</label>
+        <textarea id="s-notes" placeholder="Notes..."></textarea>
+        
+        <div style="display:flex; gap:10px;">
+            <button class="btn btn-gold" style="flex:1" onclick="saveSpell()">Save</button>
+            <button class="btn" style="background:#444; color:white;" onclick="closeModals()">Cancel</button>
         </div>
     </div>
 </div>
 
 <script>
-    let GAS_URL = sessionStorage.getItem('spellbook_gas_url') || localStorage.getItem('spellbook_gas_url');
+    let GAS_URL = localStorage.getItem('spellbook_gas_url');
     let state = {
-        activeTab: "Main Book",
+        activeTab: "Traveling Tome",
         options: { maxPages: 100, baseHours: 2, baseGold: 50 },
-        books: { "Main Book": [] }
+        books: { "Traveling Tome": [] }
     };
 
     function init() {
-        // Check for URL parameters (Short Link Logic)
         const params = new URLSearchParams(window.location.search);
-        const urlParam = params.get('gas');
-        if(urlParam) {
-            GAS_URL = urlParam;
-            sessionStorage.setItem('spellbook_gas_url', GAS_URL);
-            // Clean URL for aesthetics
+        if(params.get('gas')) {
+            GAS_URL = params.get('gas');
+            localStorage.setItem('spellbook_gas_url', GAS_URL);
             window.history.replaceState({}, document.title, window.location.pathname);
-            pullFromCloud();
         }
-
-        const saved = localStorage.getItem('arcane_scribe_v1.3');
+        const saved = localStorage.getItem('arcane_scribe_v1.4');
         if(saved) state = JSON.parse(saved);
-        renderTabs();
-        renderActiveContent();
+        renderTabs(); renderActiveContent();
     }
 
-    function openSetup() {
-        document.getElementById('setup-url').value = GAS_URL || '';
-        document.getElementById('setup-modal').style.display = 'flex';
-        if(GAS_URL) updateShareTools();
-    }
-
-    function saveSetup() {
-        const url = document.getElementById('setup-url').value.trim();
-        if(!url) return alert("Please provide a URL.");
-        GAS_URL = url;
-        localStorage.setItem('spellbook_gas_url', url);
-        updateShareTools();
-        pullFromCloud();
-    }
-
-    function updateShareTools() {
-        document.getElementById('share-area').style.display = 'block';
-        const shareLink = window.location.origin + window.location.pathname + "?gas=" + encodeURIComponent(GAS_URL);
-        document.getElementById('short-link').value = shareLink;
-        
-        // Generate QR
-        const qrContainer = document.getElementById('qrcode');
-        qrContainer.innerHTML = '';
-        new QRCode(qrContainer, {
-            text: shareLink,
-            width: 120,
-            height: 120,
-            colorDark: "#000000",
-            colorLight: "#ffffff"
-        });
-    }
-
-    function copyLink() {
-        const linkInput = document.getElementById('short-link');
-        linkInput.select();
-        document.execCommand('copy');
-        alert("Shareable link copied to clipboard!");
-    }
-
-    // --- STANDARD APP LOGIC ---
     function renderTabs() {
         const bar = document.getElementById('tab-bar');
         bar.innerHTML = '';
@@ -162,30 +202,136 @@
             t.onclick = () => { state.activeTab = b; renderTabs(); renderActiveContent(); };
             bar.appendChild(t);
         });
+        const o = document.createElement('div');
+        o.className = `tab tab-options ${state.activeTab === 'Options' ? 'active' : ''}`;
+        o.innerText = "⚙️ Options";
+        o.onclick = () => { state.activeTab = 'Options'; renderTabs(); renderActiveContent(); };
+        bar.appendChild(o);
     }
 
     function renderActiveContent() {
         const list = document.getElementById('spell-list');
+        const optView = document.getElementById('options-view');
+        const stats = document.getElementById('book-stats');
+        const fab = document.getElementById('add-btn');
+
+        if(state.activeTab === 'Options') {
+            list.style.display = 'none'; stats.style.display = 'none'; optView.style.display = 'block'; fab.style.display = 'none';
+            return;
+        }
+
+        list.style.display = 'grid'; stats.style.display = 'flex'; optView.style.display = 'none'; fab.style.display = 'block';
         list.innerHTML = '';
-        const spells = state.books[state.activeTab] || [];
-        spells.forEach(s => {
-            list.innerHTML += `<div class="spell-card"><h3>${s.name}</h3><p>Level ${s.level}</p></div>`;
+        let pages = 0;
+        (state.books[state.activeTab] || []).forEach((s, i) => {
+            pages += Math.max(1, s.level);
+            const target = Math.max(1, s.level) * state.options.baseHours * (s.special ? 0.5 : 1);
+            const perc = s.completed ? 100 : Math.min(100, (s.hours / target) * 100);
+            list.innerHTML += `
+                <div class="spell-card ${s.completed ? 'completed' : ''} ${s.special ? 'specialist' : ''}">
+                    <div style="font-size:10px; display:flex; justify-content:space-between;">
+                        <span>LVL ${s.level} ${s.special ? '(Specialist)' : ''}</span>
+                        <span>${s.hours}/${target}h</span>
+                    </div>
+                    <h3 style="margin:5px 0">${s.name}</h3>
+                    <div class="progress-container">
+                        <div class="progress-text">${Math.round(perc)}%</div>
+                        <div class="progress-bar" style="width:${perc}%"></div>
+                    </div>
+                    <div style="display:flex; gap:5px; margin-top:10px;">
+                        <button class="btn" style="background:#3498db; color:white; flex:1; padding:5px;" onclick="editSpell(${i})">Edit</button>
+                        <button class="btn" style="background:#c0392b; color:white; padding:5px;" onclick="deleteSpell(${i})">×</button>
+                    </div>
+                </div>
+            `;
         });
-        localStorage.setItem('arcane_scribe_v1.3', JSON.stringify(state));
+        stats.innerHTML = `<strong>${state.activeTab}</strong>: ${pages} / ${state.options.maxPages} Pages`;
+        localStorage.setItem('arcane_scribe_v1.4', JSON.stringify(state));
     }
 
-    function closeModals() { document.getElementById('setup-modal').style.display = 'none'; }
-    
+    function calculateTranscription() {
+        const lvl = Math.max(1, parseInt(document.getElementById('s-level').value));
+        const spec = document.getElementById('s-special').checked ? 0.5 : 1;
+        const h = parseFloat(document.getElementById('s-hours').value) || 0;
+        const targetH = lvl * state.options.baseHours * spec;
+        const targetG = lvl * state.options.baseGold * spec;
+        document.getElementById('calc-results').innerHTML = `Requires: ${targetH}h | ${targetG}gp<br>Progress: ${Math.round((h/targetH)*100)}%`;
+        if(h >= targetH) document.getElementById('s-completed').checked = true;
+    }
+
+    function saveSpell() {
+        const id = document.getElementById('s-id').value;
+        const data = {
+            name: document.getElementById('s-name').value,
+            level: parseInt(document.getElementById('s-level').value),
+            hours: parseFloat(document.getElementById('s-hours').value),
+            special: document.getElementById('s-special').checked,
+            completed: document.getElementById('s-completed').checked,
+            notes: document.getElementById('s-notes').value
+        };
+        if(id === "") state.books[state.activeTab].push(data);
+        else state.books[state.activeTab][id] = data;
+        closeModals(); renderActiveContent();
+    }
+
+    function editSpell(i) {
+        const s = state.books[state.activeTab][i];
+        document.getElementById('s-id').value = i;
+        document.getElementById('s-name').value = s.name;
+        document.getElementById('s-level').value = s.level;
+        document.getElementById('s-hours').value = s.hours;
+        document.getElementById('s-special').checked = s.special;
+        document.getElementById('s-completed').checked = s.completed;
+        document.getElementById('s-notes').value = s.notes;
+        calculateTranscription();
+        document.getElementById('spell-modal').style.display = 'flex';
+    }
+
+    function deleteSpell(i) { if(confirm("Remove?")) { state.books[state.activeTab].splice(i,1); renderActiveContent(); } }
+    function openSpellModal() { 
+        document.getElementById('s-id').value = ""; 
+        document.getElementById('s-name').value = "";
+        document.getElementById('s-hours').value = 0;
+        document.getElementById('spell-modal').style.display = 'flex'; 
+        calculateTranscription();
+    }
+    function closeModals() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
+    function openSetup() { 
+        document.getElementById('setup-url').value = GAS_URL || '';
+        document.getElementById('setup-modal').style.display = 'flex';
+        if(GAS_URL) updateShareTools();
+    }
+    function saveSetup() {
+        GAS_URL = document.getElementById('setup-url').value;
+        localStorage.setItem('spellbook_gas_url', GAS_URL);
+        updateShareTools(); pullFromCloud();
+    }
+    function updateShareTools() {
+        document.getElementById('share-area').style.display = 'block';
+        const link = window.location.origin + window.location.pathname + "?gas=" + encodeURIComponent(GAS_URL);
+        document.getElementById('short-link').value = link;
+        document.getElementById('qrcode').innerHTML = '';
+        new QRCode(document.getElementById('qrcode'), { text: link, width: 120, height: 120 });
+    }
+    function copyLink() { document.getElementById('short-link').select(); document.execCommand('copy'); alert("Copied!"); }
+    function updateOptions() {
+        state.options.maxPages = document.getElementById('opt-max-pages').value;
+        state.options.baseHours = document.getElementById('opt-base-hours').value;
+        state.options.baseGold = document.getElementById('opt-base-gold').value;
+        renderActiveContent();
+    }
+    function clearLocalData() { if(confirm("Clear everything?")) { localStorage.clear(); location.reload(); } }
+
+    async function syncToCloud() {
+        if(!GAS_URL) return openSetup();
+        await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'saveData', books: state.books }) });
+        alert("Synced!");
+    }
     async function pullFromCloud() {
         if(!GAS_URL) return;
-        try {
-            const res = await fetch(GAS_URL);
-            const data = await res.json();
-            if(data.books) {
-                state.books = data.books;
-                renderTabs(); renderActiveContent();
-            }
-        } catch(e) { console.error("Cloud Error", e); }
+        const res = await fetch(GAS_URL);
+        const data = await res.json();
+        if(data.books) { state.books = data.books; renderTabs(); renderActiveContent(); }
     }
 
     init();
