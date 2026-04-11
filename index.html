@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magical Tome Tracker - v1.0</title>
+    <style>
+        /* Base styles adapted for a "Wizardly" feel */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #1a1a1d; color: #d4af37; display: flex; flex-direction: column; min-height: 100vh; }
+        header { background: #2c2c2e; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #d4af37; }
+        
+        /* Navigation Tabs */
+        .tab-bar { display: flex; background: #252527; padding: 10px 30px 0 30px; gap: 5px; border-bottom: 1px solid #444; overflow-x: auto; }
+        .tab { padding: 10px 20px; background: #333; border: 1px solid #444; border-bottom: none; border-radius: 8px 8px 0 0; cursor: pointer; color: #aaa; transition: 0.2s; white-space: nowrap; }
+        .tab.active { background: #d4af37; color: #111; font-weight: bold; }
+        .tab-options { background: #4e342e; color: #fff; }
+
+        .content-area { padding: 30px; flex-grow: 1; }
+        .spell-grid { display: grid; gap: 15px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+        
+        /* Spell Cards */
+        .spell-card { background: #2a2a2e; border: 1px solid #444; border-radius: 8px; padding: 15px; position: relative; border-left: 4px solid #3498db; }
+        .spell-card h3 { margin: 0 0 10px 0; font-size: 18px; color: #fff; }
+        .spell-card .level-badge { position: absolute; top: 10px; right: 10px; background: #444; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+
+        /* Stats Bar */
+        .book-stats { background: #252527; padding: 15px 30px; display: flex; gap: 20px; font-size: 14px; border-bottom: 1px solid #444; }
+        .stat-item { display: flex; align-items: center; gap: 8px; }
+        .progress-bg { width: 100px; height: 10px; background: #111; border-radius: 5px; overflow: hidden; }
+        .progress-fill { height: 100%; background: #d4af37; }
+
+        /* Forms */
+        input, select, textarea { width: 100%; padding: 10px; margin: 10px 0; border-radius: 4px; border: 1px solid #444; background: #111; color: white; box-sizing: border-box; }
+        .btn { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-add { background: #2ecc71; color: #111; }
+        .btn-save { background: #d4af37; color: #111; }
+        
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-box { background: #2a2a2e; padding: 30px; border-radius: 8px; width: 400px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>📜 Arcane Library</h1>
+    <div class="controls">
+        <button class="btn btn-save" onclick="syncToCloud()">☁️ Sync to Sheets</button>
+        <button class="btn" style="background: #555; color: white;" onclick="openSetup()">⚙️ Setup</button>
+    </div>
+</header>
+
+<div class="tab-bar" id="tab-bar">
+    </div>
+
+<div class="book-stats" id="book-stats">
+    </div>
+
+<main class="content-area">
+    <div id="spell-list" class="spell-grid"></div>
+    <div id="options-view" style="display:none;">
+        <h2>Application Options</h2>
+        <label>Max Pages per Spellbook</label>
+        <input type="number" id="opt-max-pages" value="100" onchange="updateOptions()">
+        <p><small>Current logic: 1 page used per Spell Level (Cantrips = 0 or 1 based on DM preference).</small></p>
+    </div>
+</main>
+
+<button class="btn btn-add" style="position: fixed; bottom: 30px; right: 30px; border-radius: 50%; width: 60px; height: 60px; font-size: 24px;" onclick="openSpellModal()">+</button>
+
+<div id="spell-modal" class="modal">
+    <div class="modal-box">
+        <h3>Add Spell to <span id="target-book-name"></span></h3>
+        <input type="text" id="s-name" placeholder="Spell Name">
+        <select id="s-level">
+            <option value="0">Cantrip</option>
+            <option value="1">1st Level</option>
+            <option value="2">2nd Level</option>
+            <option value="3">3rd Level</option>
+            <option value="4">4th Level</option>
+            <option value="5">5th Level</option>
+            <option value="6">6th Level</option>
+            <option value="7">7th Level</option>
+            <option value="8">8th Level</option>
+            <option value="9">9th Level</option>
+        </select>
+        <textarea id="s-notes" placeholder="Quick notes (components, casting time...)"></textarea>
+        <button class="btn btn-add" onclick="saveSpell()">Add to Book</button>
+        <button class="btn" onclick="closeModals()" style="background:transparent; color:#aaa;">Cancel</button>
+    </div>
+</div>
+
+<script>
+    let state = {
+        activeTab: "App Options",
+        options: { maxPages: 100 },
+        books: {
+            "Traveling Vault": [{ name: "Fireball", level: 3, notes: "8d6 fire" }],
+            "Master Grimoire": [{ name: "Wish", level: 9, notes: "Be careful" }]
+        }
+    };
+
+    function init() {
+        renderTabs();
+        renderActiveContent();
+    }
+
+    function renderTabs() {
+        const bar = document.getElementById('tab-bar');
+        bar.innerHTML = '';
+        
+        // Spellbook Tabs
+        Object.keys(state.books).forEach(bookName => {
+            const tab = document.createElement('div');
+            tab.className = `tab ${state.activeTab === bookName ? 'active' : ''}`;
+            tab.innerText = bookName;
+            tab.onclick = () => { state.activeTab = bookName; renderActiveContent(); renderTabs(); };
+            bar.appendChild(tab);
+        });
+
+        // Options Tab
+        const optTab = document.createElement('div');
+        optTab.className = `tab tab-options ${state.activeTab === 'App Options' ? 'active' : ''}`;
+        optTab.innerText = "⚙️ Options";
+        optTab.onclick = () => { state.activeTab = 'App Options'; renderActiveContent(); renderTabs(); };
+        bar.appendChild(optTab);
+    }
+
+    function renderActiveContent() {
+        const list = document.getElementById('spell-list');
+        const optView = document.getElementById('options-view');
+        const stats = document.getElementById('book-stats');
+        
+        list.innerHTML = '';
+        if (state.activeTab === 'App Options') {
+            list.style.display = 'none';
+            stats.style.display = 'none';
+            optView.style.display = 'block';
+        } else {
+            list.style.display = 'grid';
+            stats.style.display = 'flex';
+            optView.style.display = 'none';
+            
+            const spells = state.books[state.activeTab] || [];
+            let usedPages = 0;
+
+            spells.forEach(spell => {
+                usedPages += Math.max(1, spell.level); // 1 page minimum
+                list.innerHTML += `
+                    <div class="spell-card">
+                        <div class="level-badge">Lvl ${spell.level}</div>
+                        <h3>${spell.name}</h3>
+                        <p style="font-size: 13px; color: #bdc3c7;">${spell.notes}</p>
+                    </div>
+                `;
+            });
+
+            const percent = (usedPages / state.options.maxPages) * 100;
+            stats.innerHTML = `
+                <div class="stat-item"><strong>Book:</strong> ${state.activeTab}</div>
+                <div class="stat-item">
+                    <strong>Capacity:</strong> ${usedPages} / ${state.options.maxPages} Pages
+                    <div class="progress-bg"><div class="progress-fill" style="width: ${percent}%"></div></div>
+                </div>
+            `;
+        }
+    }
+
+    function openSpellModal() {
+        if(state.activeTab === 'App Options') return alert("Select a spellbook first!");
+        document.getElementById('target-book-name').innerText = state.activeTab;
+        document.getElementById('spell-modal').style.display = 'flex';
+    }
+
+    function saveSpell() {
+        const name = document.getElementById('s-name').value;
+        const level = parseInt(document.getElementById('s-level').value);
+        const notes = document.getElementById('s-notes').value;
+
+        if(!name) return alert("Spell needs a name");
+
+        state.books[state.activeTab].push({ name, level, notes });
+        closeModals();
+        renderActiveContent();
+    }
+
+    function updateOptions() {
+        state.options.maxPages = document.getElementById('opt-max-pages').value;
+        renderActiveContent();
+    }
+
+    function closeModals() {
+        document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+    }
+
+    init();
+</script>
+</body>
+</html>
