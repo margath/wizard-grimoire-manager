@@ -3,126 +3,148 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Magical Tome Tracker - v1.0</title>
+    <title>Arcane Scribe - v1.2</title>
     <style>
-        /* Base styles adapted for a "Wizardly" feel */
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; background-color: #1a1a1d; color: #d4af37; display: flex; flex-direction: column; min-height: 100vh; }
-        header { background: #2c2c2e; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #d4af37; }
-        
-        /* Navigation Tabs */
+        :root { --gold: #d4af37; --bg: #1a1a1d; --card: #2a2a2e; --text: #e0e0e0; --special: #9b59b6; }
+        body { font-family: 'Segoe UI', serif; margin: 0; background-color: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
+        header { background: #2c2c2e; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--gold); }
         .tab-bar { display: flex; background: #252527; padding: 10px 30px 0 30px; gap: 5px; border-bottom: 1px solid #444; overflow-x: auto; }
-        .tab { padding: 10px 20px; background: #333; border: 1px solid #444; border-bottom: none; border-radius: 8px 8px 0 0; cursor: pointer; color: #aaa; transition: 0.2s; white-space: nowrap; }
-        .tab.active { background: #d4af37; color: #111; font-weight: bold; }
-        .tab-options { background: #4e342e; color: #fff; }
-
-        .content-area { padding: 30px; flex-grow: 1; }
-        .spell-grid { display: grid; gap: 15px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-        
-        /* Spell Cards */
-        .spell-card { background: #2a2a2e; border: 1px solid #444; border-radius: 8px; padding: 15px; position: relative; border-left: 4px solid #3498db; }
-        .spell-card h3 { margin: 0 0 10px 0; font-size: 18px; color: #fff; }
-        .spell-card .level-badge { position: absolute; top: 10px; right: 10px; background: #444; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
-
-        /* Stats Bar */
+        .tab { padding: 10px 20px; background: #333; border: 1px solid #444; border-bottom: none; border-radius: 8px 8px 0 0; cursor: pointer; color: #aaa; white-space: nowrap; }
+        .tab.active { background: var(--gold); color: #111; font-weight: bold; }
         .book-stats { background: #252527; padding: 15px 30px; display: flex; gap: 20px; font-size: 14px; border-bottom: 1px solid #444; }
-        .stat-item { display: flex; align-items: center; gap: 8px; }
-        .progress-bg { width: 100px; height: 10px; background: #111; border-radius: 5px; overflow: hidden; }
-        .progress-fill { height: 100%; background: #d4af37; }
-
-        /* Forms */
-        input, select, textarea { width: 100%; padding: 10px; margin: 10px 0; border-radius: 4px; border: 1px solid #444; background: #111; color: white; box-sizing: border-box; }
-        .btn { padding: 10px 20px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; transition: 0.2s; }
-        .btn-add { background: #2ecc71; color: #111; }
-        .btn-save { background: #d4af37; color: #111; }
+        .content-area { padding: 30px; flex-grow: 1; }
+        .spell-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
         
-        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 1000; }
-        .modal-box { background: #2a2a2e; padding: 30px; border-radius: 8px; width: 400px; }
+        .spell-card { background: var(--card); border: 1px solid #444; border-radius: 8px; padding: 15px; position: relative; }
+        .spell-card.completed { border-left: 5px solid #2ecc71; }
+        .spell-card.specialist { border-top: 3px solid var(--special); }
+        
+        .progress-container { margin: 10px 0; background: #111; height: 12px; border-radius: 6px; overflow: hidden; position: relative; }
+        .progress-bar { height: 100%; background: var(--gold); transition: width 0.3s; }
+        .progress-text { position: absolute; width: 100%; text-align: center; font-size: 9px; line-height: 12px; color: white; font-weight: bold; }
+        
+        .btn { padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
+        .btn-gold { background: var(--gold); color: #111; }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-box { background: var(--card); padding: 25px; border-radius: 8px; width: 90%; max-width: 450px; border: 1px solid var(--gold); overflow-y: auto; max-height: 90vh; }
+        
+        input, select, textarea { width: 100%; padding: 10px; margin: 8px 0; border-radius: 4px; border: 1px solid #444; background: #111; color: white; box-sizing: border-box; }
+        .calc-box { background: #111; padding: 10px; border-radius: 4px; margin: 10px 0; border-left: 3px solid var(--gold); font-size: 13px; }
+        .fab { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: #2ecc71; color: #111; font-size: 30px; border: none; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3); }
     </style>
 </head>
 <body>
 
 <header>
-    <h1>📜 Arcane Library</h1>
-    <div class="controls">
-        <button class="btn btn-save" onclick="syncToCloud()">☁️ Sync to Sheets</button>
+    <h1 style="margin:0; font-size: 22px;">📜 Arcane Scribe <span style="font-size:12px; opacity:0.6;">v1.2</span></h1>
+    <div>
+        <button class="btn btn-gold" onclick="syncToCloud()">☁️ Save</button>
         <button class="btn" style="background: #555; color: white;" onclick="openSetup()">⚙️ Setup</button>
     </div>
 </header>
 
-<div class="tab-bar" id="tab-bar">
-    </div>
-
-<div class="book-stats" id="book-stats">
-    </div>
+<div class="tab-bar" id="tab-bar"></div>
+<div class="book-stats" id="book-stats"></div>
 
 <main class="content-area">
     <div id="spell-list" class="spell-grid"></div>
     <div id="options-view" style="display:none;">
-        <h2>Application Options</h2>
-        <label>Max Pages per Spellbook</label>
-        <input type="number" id="opt-max-pages" value="100" onchange="updateOptions()">
-        <p><small>Current logic: 1 page used per Spell Level (Cantrips = 0 or 1 based on DM preference).</small></p>
+        <div class="modal-box" style="width: 100%; max-width: 600px; border: none;">
+            <h3>App Options</h3>
+            <label>Pages per Spellbook</label>
+            <input type="number" id="opt-max-pages" value="100" onchange="updateOptions()">
+            <label>Base Hours Per Spell Level</label>
+            <input type="number" id="opt-base-hours" value="2" onchange="updateOptions()">
+            <label>Base Gold Per Spell Level</label>
+            <input type="number" id="opt-base-gold" value="50" onchange="updateOptions()">
+        </div>
     </div>
 </main>
 
-<button class="btn btn-add" style="position: fixed; bottom: 30px; right: 30px; border-radius: 50%; width: 60px; height: 60px; font-size: 24px;" onclick="openSpellModal()">+</button>
+<button class="fab" onclick="openSpellModal()">+</button>
 
 <div id="spell-modal" class="modal">
     <div class="modal-box">
-        <h3>Add Spell to <span id="target-book-name"></span></h3>
+        <h3 id="modal-title">Scribe Spell</h3>
+        <input type="hidden" id="s-id">
+        
         <input type="text" id="s-name" placeholder="Spell Name">
-        <select id="s-level">
-            <option value="0">Cantrip</option>
-            <option value="1">1st Level</option>
-            <option value="2">2nd Level</option>
-            <option value="3">3rd Level</option>
-            <option value="4">4th Level</option>
-            <option value="5">5th Level</option>
-            <option value="6">6th Level</option>
-            <option value="7">7th Level</option>
-            <option value="8">8th Level</option>
-            <option value="9">9th Level</option>
-        </select>
-        <textarea id="s-notes" placeholder="Quick notes (components, casting time...)"></textarea>
-        <button class="btn btn-add" onclick="saveSpell()">Add to Book</button>
-        <button class="btn" onclick="closeModals()" style="background:transparent; color:#aaa;">Cancel</button>
+        
+        <div style="display:flex; gap:10px;">
+            <div style="flex:1">
+                <label style="font-size:12px">Level</label>
+                <select id="s-level" onchange="calculateTranscription()">
+                    <option value="1">1st</option><option value="2">2nd</option><option value="3">3rd</option>
+                    <option value="4">4th</option><option value="5">5th</option><option value="6">6th</option>
+                    <option value="7">7th</option><option value="8">8th</option><option value="9">9th</option>
+                    <option value="0">Cantrip</option>
+                </select>
+            </div>
+            <div style="flex:2">
+                <label style="font-size:12px">Transcription Progress (Hours)</label>
+                <input type="number" id="s-progress-hours" value="0" step="0.5" oninput="calculateTranscription()">
+            </div>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:8px; color:var(--special); font-weight:bold; cursor:pointer; margin: 10px 0;">
+            <input type="checkbox" id="s-special" style="width:auto;" onchange="calculateTranscription()"> Class Specialty (Half Time/Cost)
+        </label>
+
+        <div class="calc-box" id="calc-results">
+            </div>
+
+        <label style="display:block; margin-top:10px;">
+            <input type="checkbox" id="s-completed" style="width:auto;"> Instant Completion
+        </label>
+
+        <textarea id="s-notes" placeholder="Notes..."></textarea>
+        
+        <div style="display:flex; gap:10px; margin-top:20px;">
+            <button class="btn btn-gold" style="flex:1" onclick="saveSpell()">Commit to Book</button>
+            <button class="btn" style="background:#444; color:white;" onclick="closeModals()">Cancel</button>
+        </div>
     </div>
 </div>
 
+<div id="setup-modal" class="modal"><div class="modal-box">
+    <h3>Setup Cloud</h3>
+    <input type="text" id="setup-url" placeholder="Apps Script URL">
+    <button class="btn btn-gold" style="width:100%" onclick="saveSetup()">Connect</button>
+</div></div>
+
 <script>
+    let GAS_URL = localStorage.getItem('spellbook_gas_url');
     let state = {
-        activeTab: "App Options",
-        options: { maxPages: 100 },
-        books: {
-            "Traveling Vault": [{ name: "Fireball", level: 3, notes: "8d6 fire" }],
-            "Master Grimoire": [{ name: "Wish", level: 9, notes: "Be careful" }]
-        }
+        activeTab: "Main Book",
+        options: { maxPages: 100, baseHours: 2, baseGold: 50 },
+        books: { "Main Book": [] }
     };
 
     function init() {
+        const saved = localStorage.getItem('arcane_scribe_v1.2');
+        if(saved) state = JSON.parse(saved);
         renderTabs();
         renderActiveContent();
     }
 
-    function renderTabs() {
-        const bar = document.getElementById('tab-bar');
-        bar.innerHTML = '';
-        
-        // Spellbook Tabs
-        Object.keys(state.books).forEach(bookName => {
-            const tab = document.createElement('div');
-            tab.className = `tab ${state.activeTab === bookName ? 'active' : ''}`;
-            tab.innerText = bookName;
-            tab.onclick = () => { state.activeTab = bookName; renderActiveContent(); renderTabs(); };
-            bar.appendChild(tab);
-        });
+    function calculateTranscription() {
+        const lvl = Math.max(1, parseInt(document.getElementById('s-level').value));
+        const isSpecial = document.getElementById('s-special').checked;
+        const currentHours = parseFloat(document.getElementById('s-progress-hours').value) || 0;
 
-        // Options Tab
-        const optTab = document.createElement('div');
-        optTab.className = `tab tab-options ${state.activeTab === 'App Options' ? 'active' : ''}`;
-        optTab.innerText = "⚙️ Options";
-        optTab.onclick = () => { state.activeTab = 'App Options'; renderActiveContent(); renderTabs(); };
-        bar.appendChild(optTab);
+        const multiplier = isSpecial ? 0.5 : 1;
+        const totalHoursNeeded = lvl * state.options.baseHours * multiplier;
+        const totalGoldNeeded = lvl * state.options.baseGold * multiplier;
+        
+        const progressPerc = Math.min(100, (currentHours / totalHoursNeeded) * 100);
+        
+        document.getElementById('calc-results').innerHTML = `
+            <strong>Total Requirement:</strong> ${totalHoursNeeded} Hours & ${totalGoldNeeded}gp<br>
+            <strong>Status:</strong> ${progressPerc.toFixed(1)}% Complete<br>
+            <strong>Remaining:</strong> ${Math.max(0, totalHoursNeeded - currentHours).toFixed(1)} Hours
+        `;
+
+        if(progressPerc >= 100) document.getElementById('s-completed').checked = true;
     }
 
     function renderActiveContent() {
@@ -130,66 +152,112 @@
         const optView = document.getElementById('options-view');
         const stats = document.getElementById('book-stats');
         
+        if (state.activeTab === 'Options') {
+            list.style.display = 'none'; stats.style.display = 'none'; optView.style.display = 'block';
+            return;
+        }
+
+        list.style.display = 'grid'; stats.style.display = 'flex'; optView.style.display = 'none';
         list.innerHTML = '';
-        if (state.activeTab === 'App Options') {
-            list.style.display = 'none';
-            stats.style.display = 'none';
-            optView.style.display = 'block';
-        } else {
-            list.style.display = 'grid';
-            stats.style.display = 'flex';
-            optView.style.display = 'none';
-            
-            const spells = state.books[state.activeTab] || [];
-            let usedPages = 0;
+        
+        const spells = state.books[state.activeTab] || [];
+        let usedPages = 0;
 
-            spells.forEach(spell => {
-                usedPages += Math.max(1, spell.level); // 1 page minimum
-                list.innerHTML += `
-                    <div class="spell-card">
-                        <div class="level-badge">Lvl ${spell.level}</div>
-                        <h3>${spell.name}</h3>
-                        <p style="font-size: 13px; color: #bdc3c7;">${spell.notes}</p>
+        spells.forEach((s, idx) => {
+            usedPages += Math.max(1, s.level);
+            const multiplier = s.special ? 0.5 : 1;
+            const targetHours = Math.max(1, s.level) * state.options.baseHours * multiplier;
+            const perc = s.completed ? 100 : Math.min(100, (s.hours / targetHours) * 100);
+
+            list.innerHTML += `
+                <div class="spell-card ${s.completed ? 'completed' : ''} ${s.special ? 'specialist' : ''}">
+                    <div style="display:flex; justify-content:space-between; font-size:11px;">
+                        <span>LVL ${s.level} ${s.special ? '✨' : ''}</span>
+                        <span>${s.hours}/${targetHours}h</span>
                     </div>
-                `;
-            });
-
-            const percent = (usedPages / state.options.maxPages) * 100;
-            stats.innerHTML = `
-                <div class="stat-item"><strong>Book:</strong> ${state.activeTab}</div>
-                <div class="stat-item">
-                    <strong>Capacity:</strong> ${usedPages} / ${state.options.maxPages} Pages
-                    <div class="progress-bg"><div class="progress-fill" style="width: ${percent}%"></div></div>
+                    <h3 style="margin:5px 0">${s.name}</h3>
+                    <div class="progress-container">
+                        <div class="progress-text">${Math.round(perc)}%</div>
+                        <div class="progress-bar" style="width: ${perc}%"></div>
+                    </div>
+                    <div style="font-size:11px; color:#aaa;">${s.notes || ''}</div>
+                    <div style="margin-top:10px; display:flex; gap:5px;">
+                        <button class="btn" style="background:#3498db; color:white; flex:1" onclick="editSpell(${idx})">Edit</button>
+                        <button class="btn" style="background:#c0392b; color:white;" onclick="deleteSpell(${idx})">×</button>
+                    </div>
                 </div>
             `;
-        }
-    }
+        });
 
-    function openSpellModal() {
-        if(state.activeTab === 'App Options') return alert("Select a spellbook first!");
-        document.getElementById('target-book-name').innerText = state.activeTab;
-        document.getElementById('spell-modal').style.display = 'flex';
+        const pPerc = (usedPages / state.options.maxPages) * 100;
+        stats.innerHTML = `<div><strong>Book:</strong> ${state.activeTab}</div><div><strong>Pages:</strong> ${usedPages}/${state.options.maxPages}</div>`;
+        localStorage.setItem('arcane_scribe_v1.2', JSON.stringify(state));
     }
 
     function saveSpell() {
-        const name = document.getElementById('s-name').value;
-        const level = parseInt(document.getElementById('s-level').value);
-        const notes = document.getElementById('s-notes').value;
+        const id = document.getElementById('s-id').value;
+        const name = document.getElementById('s-name').value.trim();
+        if(!name) return alert("Name required");
 
-        if(!name) return alert("Spell needs a name");
+        const data = {
+            name,
+            level: parseInt(document.getElementById('s-level').value),
+            hours: parseFloat(document.getElementById('s-progress-hours').value) || 0,
+            special: document.getElementById('s-special').checked,
+            completed: document.getElementById('s-completed').checked,
+            notes: document.getElementById('s-notes').value
+        };
 
-        state.books[state.activeTab].push({ name, level, notes });
-        closeModals();
-        renderActiveContent();
+        if(id === "") state.books[state.activeTab].push(data);
+        else state.books[state.activeTab][id] = data;
+
+        closeModals(); renderActiveContent();
     }
 
+    function editSpell(idx) {
+        const s = state.books[state.activeTab][idx];
+        document.getElementById('s-id').value = idx;
+        document.getElementById('s-name').value = s.name;
+        document.getElementById('s-level').value = s.level;
+        document.getElementById('s-progress-hours').value = s.hours;
+        document.getElementById('s-special').checked = s.special;
+        document.getElementById('s-completed').checked = s.completed;
+        document.getElementById('s-notes').value = s.notes;
+        calculateTranscription();
+        document.getElementById('spell-modal').style.display = 'flex';
+    }
+
+    function deleteSpell(idx) { if(confirm("Remove spell?")) { state.books[state.activeTab].splice(idx,1); renderActiveContent(); } }
+    function openSpellModal() { resetForm(); document.getElementById('spell-modal').style.display = 'flex'; calculateTranscription(); }
+    function closeModals() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
+    function resetForm() { document.getElementById('s-id').value = ""; document.getElementById('s-name').value = ""; document.getElementById('s-progress-hours').value = 0; document.getElementById('s-special').checked = false; document.getElementById('s-completed').checked = false; }
+    function renderTabs() { 
+        const bar = document.getElementById('tab-bar'); bar.innerHTML = '';
+        Object.keys(state.books).forEach(b => {
+            const t = document.createElement('div'); t.className = `tab ${state.activeTab === b ? 'active' : ''}`;
+            t.innerText = b; t.onclick = () => { state.activeTab = b; renderTabs(); renderActiveContent(); };
+            bar.appendChild(t);
+        });
+        const o = document.createElement('div'); o.className = `tab ${state.activeTab === 'Options' ? 'active' : ''}`;
+        o.innerText = "⚙️ Options"; o.onclick = () => { state.activeTab = 'Options'; renderTabs(); renderActiveContent(); };
+        bar.appendChild(o);
+    }
     function updateOptions() {
-        state.options.maxPages = document.getElementById('opt-max-pages').value;
+        state.options.maxPages = parseInt(document.getElementById('opt-max-pages').value);
+        state.options.baseHours = parseFloat(document.getElementById('opt-base-hours').value);
+        state.options.baseGold = parseInt(document.getElementById('opt-base-gold').value);
         renderActiveContent();
     }
-
-    function closeModals() {
-        document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+    
+    // Setup and Sync Logic (simplified for brevity)
+    function openSetup() { document.getElementById('setup-modal').style.display='flex'; }
+    function saveSetup() { GAS_URL = document.getElementById('setup-url').value; localStorage.setItem('spellbook_gas_url', GAS_URL); closeModals(); }
+    async function syncToCloud() {
+        if(!GAS_URL) return openSetup();
+        try {
+            await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'saveData', books: state.books }) });
+            alert("Saved!");
+        } catch(e) { alert("Error connecting to cloud."); }
     }
 
     init();
