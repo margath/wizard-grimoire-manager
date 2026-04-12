@@ -3,38 +3,29 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arcane Scribe - v1.9</title>
+    <title>Arcane Scribe - v2.0</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
         :root { --gold: #d4af37; --bg: #1a1a1d; --card: #2a2a2e; --text: #e0e0e0; --special: #9b59b6; --success: #2ecc71; --danger: #e74c3c; }
         body { font-family: 'Segoe UI', serif; margin: 0; background-color: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
-        
         header { background: #2c2c2e; padding: 15px 30px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--gold); gap: 15px; }
         .search-container { flex-grow: 1; max-width: 300px; position: relative; }
         .search-container input { width: 100%; padding: 8px 15px; border-radius: 20px; border: 1px solid #444; background: #111; color: white; }
-
-        /* Global Inventory Bar */
-        .inventory-bar { background: #111; padding: 8px 30px; display: flex; justify-content: center; gap: 40px; border-bottom: 1px solid #444; font-size: 14px; color: var(--gold); font-weight: bold; }
-
+        .inventory-bar { background: #111; padding: 8px 30px; display: flex; justify-content: center; align-items: center; gap: 20px; border-bottom: 1px solid #444; font-size: 14px; color: var(--gold); }
         #sync-toast { position: fixed; top: 20px; right: 20px; padding: 10px 20px; border-radius: 8px; font-size: 13px; z-index: 9999; transition: transform 0.3s; transform: translateX(120%); background: #222; border: 1px solid #444; display: flex; align-items: center; gap: 10px; }
         #sync-toast.visible { transform: translateX(0); }
-
         .tab-bar { display: flex; background: #252527; padding: 10px 30px 0 30px; gap: 5px; border-bottom: 1px solid #444; overflow-x: auto; }
         .tab { padding: 10px 20px; background: #333; border: 1px solid #444; border-bottom: none; border-radius: 8px 8px 0 0; cursor: pointer; color: #aaa; white-space: nowrap; }
         .tab.active { background: var(--gold); color: #111; font-weight: bold; }
-
         .content-area { padding: 30px; flex-grow: 1; }
         .spell-grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
         .spell-card { background: var(--card); border: 1px solid #444; border-radius: 8px; padding: 15px; position: relative; }
         .spell-card.completed { border-left: 5px solid var(--success); }
-        
         .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; justify-content: center; align-items: center; z-index: 1000; }
-        .modal-box { background: var(--card); padding: 25px; border-radius: 8px; width: 95%; max-width: 600px; border: 1px solid var(--gold); max-height: 90vh; overflow-y: auto; }
-        
+        .modal-box { background: var(--card); padding: 25px; border-radius: 8px; width: 95%; max-width: 420px; border: 1px solid var(--gold); max-height: 90vh; overflow-y: auto; }
         input, select, textarea { width: 100%; padding: 10px; margin: 8px 0; border-radius: 4px; border: 1px solid #444; background: #111; color: white; box-sizing: border-box; }
         .btn { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
         .btn-gold { background: var(--gold); color: #111; }
-        
         .progress-container { margin: 10px 0; background: #111; height: 12px; border-radius: 6px; overflow: hidden; }
         .progress-bar { height: 100%; background: var(--gold); transition: width 0.3s; }
         .fab { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: var(--success); color: #111; font-size: 30px; border: none; cursor: pointer; }
@@ -45,7 +36,7 @@
 <div id="sync-toast"><div id="sync-icon"></div><span id="sync-text"></span></div>
 
 <header>
-    <h1 style="margin:0; font-size: 18px;">📜 Arcane Scribe <span style="font-size:10px; opacity:0.5;">v1.9</span></h1>
+    <h1 style="margin:0; font-size: 18px;">📜 Arcane Scribe <span style="font-size:10px; opacity:0.5;">v2.0</span></h1>
     <div class="search-container">
         <input type="text" id="global-search" placeholder="Search library..." oninput="handleSearch()">
     </div>
@@ -56,7 +47,7 @@
 </header>
 
 <div class="inventory-bar">
-    <span>💎 Arcane Components: <span id="inv-gp">0</span>gp</span>
+    <span>💎 Arcane Components: <span id="inv-gp" style="font-weight:bold;">0</span>gp</span>
     <button class="btn" style="padding:2px 8px; background:var(--gold); font-size:10px;" onclick="adjustInventory()">Update Stock</button>
 </div>
 
@@ -68,12 +59,12 @@
     <div id="options-view" style="display:none;">
         <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px;">
             <div class="modal-box" style="width:100%; border:none;">
-                <h3 style="color:var(--gold); margin-top:0;">📚 Grimoires</h3>
+                <h3 style="color:var(--gold)">📚 Grimoires</h3>
                 <div style="display:flex; gap:5px;"><input type="text" id="new-book-name" placeholder="Name..." style="margin:0;"><button class="btn btn-gold" onclick="addBook()">Add</button></div>
                 <div id="book-manager-list" style="margin-top:15px;"></div>
             </div>
             <div class="modal-box" style="width:100%; border:none;">
-                <h3 style="color:var(--gold); margin-top:0;">🧪 Base Values</h3>
+                <h3 style="color:var(--gold)">🧪 Base Values</h3>
                 <label>Max Pages</label><input type="number" id="opt-max-pages" onchange="updateOptions()">
                 <label>Hours/Level</label><input type="number" id="opt-base-hours" onchange="updateOptions()">
                 <label>Gold/Level</label><input type="number" id="opt-base-gold" onchange="updateOptions()">
@@ -85,7 +76,7 @@
 <button class="fab" onclick="openSpellModal()">+</button>
 
 <div id="spell-modal" class="modal">
-    <div class="modal-box" style="max-width:420px;">
+    <div class="modal-box">
         <h3 id="modal-title">Scribe Spell</h3>
         <input type="hidden" id="s-id">
         <input type="text" id="s-name" placeholder="Spell Name">
@@ -98,19 +89,10 @@
         <div style="background:#111; padding:10px; border-radius:4px; margin-top:10px;">
             <label style="font-size:12px; color:var(--gold)">Transcription Time</label>
             <div style="display:flex; align-items:center; gap:10px; margin-top:5px;">
-                <div style="text-align:center;">
-                    <input type="number" id="s-h" value="0" style="width:60px; text-align:center; margin:0;">
-                    <div style="font-size:9px;">Hours</div>
-                </div>
+                <input type="number" id="s-h" value="0" style="width:60px; text-align:center; margin:0;"><div style="font-size:9px;">H</div>
                 <span>:</span>
-                <div style="text-align:center;">
-                    <input type="number" id="s-m" value="0" style="width:60px; text-align:center; margin:0;">
-                    <div style="font-size:9px;">Mins</div>
-                </div>
-                <div style="display:flex; flex-direction:column; gap:2px;">
-                    <button class="btn" style="padding:2px 10px; background:#444;" onclick="adjustTime(15)">+15m</button>
-                    <button class="btn" style="padding:2px 10px; background:#444;" onclick="adjustTime(-15)">-15m</button>
-                </div>
+                <input type="number" id="s-m" value="0" style="width:60px; text-align:center; margin:0;"><div style="font-size:9px;">M</div>
+                <button class="btn" style="padding:2px 10px; background:#444;" onclick="adjustTime(15)">+15</button>
             </div>
         </div>
 
@@ -121,19 +103,18 @@
         <div id="calc-results" style="background:#111; padding:10px; margin:10px 0; font-size:12px; border-left:3px solid var(--gold);"></div>
         
         <label><input type="checkbox" id="s-completed" style="width:auto;"> Completed</label>
-        <textarea id="s-notes" placeholder="Notes (components, etc)..."></textarea>
+        <textarea id="s-notes" placeholder="Notes..."></textarea>
         
-        <div style="display:flex; gap:10px;"><button class="btn btn-gold" style="flex:1" onclick="saveSpell()">Save</button><button class="btn" style="background:#444; color:white;" onclick="closeModals()">Cancel</button></div>
+        <div style="display:flex; gap:10px;"><button class="btn btn-gold" style="flex:1" onclick="saveSpell()">Save & Update Ledger</button><button class="btn" style="background:#444; color:white;" onclick="closeModals()">Cancel</button></div>
     </div>
 </div>
 
-<div id="setup-modal" class="modal"><div class="modal-box">
+<div id="setup-modal" class="modal"><div class="modal-box" style="max-width:600px;">
     <h2 style="color:var(--gold)">🔌 Cloud Configuration</h2>
-    <input type="text" id="setup-url" placeholder="https://script.google.com/macros/s/.../exec">
+    <input type="text" id="setup-url" placeholder="Apps Script URL">
     <button class="btn btn-gold" style="width:100%" onclick="saveSetup()">Connect</button>
     <div id="share-area" style="display:none; text-align:center; margin-top:15px;">
         <div id="qrcode" style="background:white; padding:10px; display:inline-block;"></div>
-        <button class="btn" style="background:#3498db; color:white; width:100%; margin-top:10px;" onclick="copyLink()">Copy Share Link</button>
     </div>
     <button class="btn" style="width:100%; margin-top:10px; background:#444; color:white;" onclick="closeModals()">Close</button>
 </div></div>
@@ -151,69 +132,79 @@
     };
 
     function init() {
-        const params = new URLSearchParams(window.location.search);
-        if(params.get('gas')) {
-            GAS_URL = params.get('gas');
-            localStorage.setItem('spellbook_gas_url', GAS_URL);
-            window.history.replaceState({}, document.title, window.location.pathname);
-        }
-        const saved = localStorage.getItem('arcane_scribe_v1.9');
+        const saved = localStorage.getItem('arcane_scribe_v2.0');
         if(saved) state = JSON.parse(saved);
-        updateInventoryDisplay();
-        renderTabs(); renderActiveContent();
+        updateInventoryDisplay(); renderTabs(); renderActiveContent();
         if(GAS_URL) pullFromCloud(true);
     }
 
-    // --- Inventory System ---
-    function updateInventoryDisplay() {
-        document.getElementById('inv-gp').innerText = state.inventory.gp;
-    }
-
+    function updateInventoryDisplay() { document.getElementById('inv-gp').innerText = state.inventory.gp; }
     function adjustInventory() {
-        const val = prompt("Enter total Arcane Component value in GP:", state.inventory.gp);
-        if (val !== null) {
-            state.inventory.gp = parseInt(val) || 0;
-            updateInventoryDisplay();
-            saveState(); triggerAutosave();
-        }
+        const val = prompt("Manual Stock Adjustment (GP):", state.inventory.gp);
+        if (val !== null) { state.inventory.gp = parseInt(val) || 0; updateInventoryDisplay(); saveState(); triggerAutosave(); }
     }
 
-    // --- Precise Time Engine ---
     function adjustTime(mins) {
         let h = parseInt(document.getElementById('s-h').value) || 0;
         let m = parseInt(document.getElementById('s-m').value) || 0;
         let total = (h * 60) + m + mins;
-        if(total < 0) total = 0;
-        document.getElementById('s-h').value = Math.floor(total / 60);
-        document.getElementById('s-m').value = total % 60;
+        document.getElementById('s-h').value = Math.max(0, Math.floor(total / 60));
+        document.getElementById('s-m').value = Math.max(0, total % 60);
         calculate();
     }
 
     function calculate() {
         const lvl = Math.max(1, parseInt(document.getElementById('s-level').value));
         const spec = document.getElementById('s-special').checked ? 0.5 : 1;
-        const h = parseInt(document.getElementById('s-h').value) || 0;
-        const m = parseInt(document.getElementById('s-m').value) || 0;
-        const totalMinutes = (h * 60) + m;
-        
+        const totalMinutes = (parseInt(document.getElementById('s-h').value) || 0) * 60 + (parseInt(document.getElementById('s-m').value) || 0);
         const targetMinutes = (lvl * state.options.baseHours * 60) * spec;
         const targetGold = lvl * state.options.baseGold * spec;
-        
         const perc = Math.min(100, (totalMinutes / targetMinutes) * 100);
-        const remaining = Math.max(0, targetMinutes - totalMinutes);
 
         document.getElementById('calc-results').innerHTML = `
-            Requirement: ${targetMinutes/60}h | ${targetGold}gp total<br>
-            Current Progress: ${Math.round(perc)}%<br>
-            Remaining Time: ${Math.floor(remaining/60)}h ${remaining%60}m<br>
-            <span style="color:${state.inventory.gp >= targetGold ? 'var(--success)' : 'var(--danger)'}">
-                Inventory Status: ${state.inventory.gp >= targetGold ? 'Sufficient Inks' : 'Insufficient Inks'}
-            </span>
+            Target: ${targetMinutes/60}h | Cost: ${targetGold}gp<br>
+            Inventory: <span style="color:${state.inventory.gp >= targetGold ? 'var(--success)' : 'var(--danger)'}">${state.inventory.gp}gp available</span>
         `;
         if(perc >= 100) document.getElementById('s-completed').checked = true;
     }
 
-    // --- Autosave & Toast ---
+    function saveSpell() {
+        const id = document.getElementById('s-id').value;
+        const lvl = Math.max(1, parseInt(document.getElementById('s-level').value));
+        const spec = document.getElementById('s-special').checked ? 0.5 : 1;
+        const cost = lvl * state.options.baseGold * spec;
+        const isCompleted = document.getElementById('s-completed').checked;
+
+        const d = { 
+            name: document.getElementById('s-name').value||"Unnamed", 
+            level: lvl, h: parseInt(document.getElementById('s-h').value) || 0,
+            m: parseInt(document.getElementById('s-m').value) || 0,
+            special: document.getElementById('s-special').checked, 
+            completed: isCompleted, notes: document.getElementById('s-notes').value 
+        };
+
+        // LEDGER LOGIC
+        if (id === "") { // New Spell
+            if (isCompleted) state.inventory.gp -= cost;
+            state.books[state.activeTab].push(d);
+        } else { // Editing
+            const old = state.books[state.activeTab][id];
+            // If it just became completed, deduct
+            if (!old.completed && isCompleted) {
+                state.inventory.gp -= cost;
+                showToast(`Deducted ${cost}gp for completion`, "success");
+            } 
+            // If it was completed but now isn't (rollback), refund
+            else if (old.completed && !isCompleted) {
+                state.inventory.gp += cost;
+                showToast(`Refunded ${cost}gp`, "info");
+            }
+            state.books[state.activeTab][id] = d;
+        }
+
+        updateInventoryDisplay(); closeModals(); renderActiveContent(); triggerAutosave();
+    }
+
     function showToast(msg, type = "info") {
         const t = document.getElementById('sync-toast');
         document.getElementById('sync-text').innerText = msg;
@@ -227,7 +218,6 @@
         autosaveTimer = setTimeout(() => syncToCloud(true), 2000);
     }
 
-    // --- Standard Render Logic ---
     function renderTabs() {
         const bar = document.getElementById('tab-bar'); bar.innerHTML = '';
         if(state.isSearching) bar.innerHTML = `<div class="tab active">🔍 Results</div>`;
@@ -236,7 +226,7 @@
             t.innerText = b; t.onclick = () => { state.isSearching = false; state.activeTab = b; renderTabs(); renderActiveContent(); };
             bar.appendChild(t);
         });
-        const o = document.createElement('div'); o.className = `tab tab-options ${state.activeTab === 'Options' ? 'active' : ''}`;
+        const o = document.createElement('div'); o.className = `tab ${state.activeTab === 'Options' ? 'active' : ''}`;
         o.innerText = "⚙️ Options"; o.onclick = () => { state.activeTab = 'Options'; renderTabs(); renderActiveContent(); };
         bar.appendChild(o);
     }
@@ -245,42 +235,21 @@
         const list = document.getElementById('spell-list'); const opt = document.getElementById('options-view'); 
         const stats = document.getElementById('book-stats');
         if(state.activeTab === 'Options') { list.style.display = 'none'; stats.style.display = 'none'; opt.style.display = 'block'; renderBookManager(); return; }
-        
         list.style.display = 'grid'; stats.style.display = 'block'; opt.style.display = 'none';
         list.innerHTML = ''; let p = 0;
         (state.books[state.activeTab] || []).forEach((s, i) => {
             p += Math.max(1, s.level);
             const targetMin = Math.max(1, s.level) * state.options.baseHours * 60 * (s.special ? 0.5 : 1);
-            const curMin = (s.h || 0) * 60 + (s.m || 0);
-            const perc = s.completed ? 100 : Math.min(100, (curMin / targetMin) * 100);
-            
+            const perc = s.completed ? 100 : Math.min(100, ((s.h * 60 + s.m) / targetMin) * 100);
             list.innerHTML += `<div class="spell-card ${s.completed ? 'completed' : ''} ${s.special ? 'specialist' : ''}">
-                <h3>${s.name}</h3>
+                <h3 style="margin:0;">${s.name}</h3>
                 <div class="progress-container"><div class="progress-bar" style="width:${perc}%"></div></div>
-                <div style="font-size:11px; display:flex; justify-content:space-between;">
-                    <span>LVL ${s.level}</span><span>${s.h}h ${s.m}m / ${targetMin/60}h</span>
-                </div>
-                <div style="margin-top:10px; display:flex; gap:5px;"><button class="btn" style="background:#3498db; color:white; flex:1;" onclick="editSpell(${i})">Edit</button><button class="btn" style="background:#c0392b; color:white;" onclick="deleteSpell(${i})">×</button></div>
+                <div style="font-size:11px; display:flex; justify-content:space-between;"><span>LVL ${s.level}</span><span>${s.h}h ${s.m}m / ${targetMin/60}h</span></div>
+                <div style="margin-top:10px; display:flex; gap:5px;"><button class="btn" style="background:#3498db; color:white; flex:1;" onclick="editSpell(${i})">Edit</button></div>
             </div>`;
         });
-        stats.innerHTML = `Ink Capacity: ${p} / ${state.options.maxPages} Pages Used`;
+        stats.innerHTML = `Book Capacity: ${p} / ${state.options.maxPages} Pages`;
         saveState();
-    }
-
-    // --- Save/Load Engine ---
-    function saveSpell() {
-        const id = document.getElementById('s-id').value;
-        const d = { 
-            name: document.getElementById('s-name').value||"Unnamed", 
-            level: parseInt(document.getElementById('s-level').value), 
-            h: parseInt(document.getElementById('s-h').value) || 0,
-            m: parseInt(document.getElementById('s-m').value) || 0,
-            special: document.getElementById('s-special').checked, 
-            completed: document.getElementById('s-completed').checked, 
-            notes: document.getElementById('s-notes').value 
-        };
-        if(id === "") state.books[state.activeTab].push(d); else state.books[state.activeTab][id] = d;
-        closeModals(); renderActiveContent(); triggerAutosave();
     }
 
     function editSpell(i) {
@@ -288,8 +257,7 @@
         document.getElementById('s-id').value = i;
         document.getElementById('s-name').value = s.name;
         document.getElementById('s-level').value = s.level;
-        document.getElementById('s-h').value = s.h || 0;
-        document.getElementById('s-m').value = s.m || 0;
+        document.getElementById('s-h').value = s.h; document.getElementById('s-m').value = s.m;
         document.getElementById('s-special').checked = s.special;
         document.getElementById('s-completed').checked = s.completed;
         document.getElementById('s-notes').value = s.notes;
@@ -305,23 +273,19 @@
 
     async function pullFromCloud(isInitial = false) {
         if(!GAS_URL) return;
-        const r = await fetch(GAS_URL);
-        const d = await r.json();
-        if(d.books) { 
-            state.books = d.books; 
-            if(d.inventory) state.inventory = d.inventory;
-            updateInventoryDisplay(); renderTabs(); renderActiveContent(); 
-        }
+        try {
+            const r = await fetch(GAS_URL);
+            const d = await r.json();
+            if(d.books) { state.books = d.books; if(d.inventory) state.inventory = d.inventory; updateInventoryDisplay(); renderTabs(); renderActiveContent(); }
+        } catch(e) { showToast("Sync Error", "danger"); }
     }
 
-    function saveState() { localStorage.setItem('arcane_scribe_v1.9', JSON.stringify(state)); }
+    function saveState() { localStorage.setItem('arcane_scribe_v2.0', JSON.stringify(state)); }
     function closeModals() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
     function openSpellModal() { document.getElementById('s-id').value = ""; document.getElementById('s-name').value = ""; document.getElementById('s-h').value = 0; document.getElementById('s-m').value = 0; document.getElementById('spell-modal').style.display = 'flex'; calculate(); }
     function openSetup() { document.getElementById('setup-url').value = GAS_URL || ''; document.getElementById('setup-modal').style.display = 'flex'; }
     function saveSetup() { GAS_URL = document.getElementById('setup-url').value; localStorage.setItem('spellbook_gas_url', GAS_URL); saveState(); pullFromCloud(); }
-    function renderBookManager() { const l = document.getElementById('book-manager-list'); l.innerHTML = ''; Object.keys(state.books).forEach(name => { l.innerHTML += `<div style="display:flex; justify-content:space-between; margin-bottom:5px; background:#111; padding:8px; border-radius:4px;"><span>${name}</span><button class="btn" style="background:#c0392b; color:white; padding:2px 8px;" onclick="removeBook('${name}')">×</button></div>`; }); }
-    function removeBook(n) { if(confirm("Delete book?")) { delete state.books[n]; if(state.activeTab === n) state.activeTab = Object.keys(state.books)[0]; renderTabs(); renderActiveContent(); renderBookManager(); triggerAutosave(); } }
-    function addBook() { const n = document.getElementById('new-book-name').value.trim(); if(n && !state.books[n]) { state.books[n] = []; document.getElementById('new-book-name').value = ''; renderTabs(); renderBookManager(); triggerAutosave(); } }
+    function renderBookManager() { const l = document.getElementById('book-manager-list'); l.innerHTML = ''; Object.keys(state.books).forEach(name => { l.innerHTML += `<div style="display:flex; justify-content:space-between; margin-bottom:5px; background:#111; padding:8px; border-radius:4px;"><span>${name}</span></div>`; }); }
     function updateOptions() { state.options.maxPages = document.getElementById('opt-max-pages').value; state.options.baseHours = document.getElementById('opt-base-hours').value; state.options.baseGold = document.getElementById('opt-base-gold').value; triggerAutosave(); }
 
     init();
