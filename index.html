@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Arcane Scribe - v2.2</title>
+    <title>Arcane Scribe - v2.3 (PHB Defaults)</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
         :root { --gold: #d4af37; --bg: #1a1a1d; --card: #2a2a2e; --text: #e0e0e0; --special: #9b59b6; --success: #2ecc71; --danger: #e74c3c; }
@@ -27,13 +27,14 @@
         .spell-card.completed { border-left: 5px solid var(--success); }
         
         .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); display: none; justify-content: center; align-items: center; z-index: 1000; }
-        .modal-box { background: var(--card); padding: 25px; border-radius: 8px; width: 95%; max-width: 600px; border: 1px solid var(--gold); max-height: 90vh; overflow-y: auto; }
+        .modal-box { background: var(--card); padding: 25px; border-radius: 8px; width: 95%; max-width: 750px; border: 1px solid var(--gold); max-height: 90vh; overflow-y: auto; }
         
         input, select, textarea { width: 100%; padding: 10px; margin: 8px 0; border-radius: 4px; border: 1px solid #444; background: #111; color: white; box-sizing: border-box; }
         .btn { padding: 10px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
         .btn:disabled { opacity: 0.3; cursor: not-allowed; }
         .btn-gold { background: var(--gold); color: #111; }
         
+        #gas-script-copy { width: 100%; height: 150px; font-family: monospace; font-size: 11px; background: #000; color: #2ecc71; padding: 10px; border: 1px solid #444; margin-top: 10px; }
         .progress-container { margin: 10px 0; background: #111; height: 12px; border-radius: 6px; overflow: hidden; }
         .progress-bar { height: 100%; background: var(--gold); transition: width 0.3s; }
         .fab { position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; border-radius: 50%; background: var(--success); color: #111; font-size: 30px; border: none; cursor: pointer; }
@@ -44,7 +45,7 @@
 <div id="sync-toast"><div id="sync-icon"></div><span id="sync-text"></span></div>
 
 <header>
-    <h1 style="margin:0; font-size: 18px;">📜 Arcane Scribe <span style="font-size:10px; opacity:0.5;">v2.2</span></h1>
+    <h1 style="margin:0; font-size: 18px;">📜 Arcane Scribe <span style="font-size:10px; opacity:0.5;">v2.3</span></h1>
     <div class="search-container">
         <input type="text" id="global-search" placeholder="Search library..." oninput="handleSearch()">
     </div>
@@ -72,11 +73,11 @@
                 <div id="book-manager-list" style="margin-top:15px;"></div>
             </div>
             <div class="modal-box" style="width:100%; border:none;">
-                <h3 style="color:var(--gold); margin-top:0;">🧪 Config & Limits</h3>
+                <h3 style="color:var(--gold); margin-top:0;">🧪 5e Config Defaults</h3>
                 <div id="book-capacity-list"></div>
                 <hr style="border:0; border-top:1px solid #444; margin:15px 0;">
-                <label>Hours/Level</label><input type="number" id="opt-base-hours" onchange="updateOptions()">
-                <label>Gold/Level</label><input type="number" id="opt-base-gold" onchange="updateOptions()">
+                <label>Hours/Level (PHB Default: 2)</label><input type="number" id="opt-base-hours" onchange="updateOptions()">
+                <label>Gold/Level (PHB Default: 50)</label><input type="number" id="opt-base-gold" onchange="updateOptions()">
             </div>
         </div>
     </div>
@@ -105,7 +106,7 @@
         </div>
 
         <label style="display:flex; align-items:center; color:var(--special); cursor:pointer; margin-top:10px;">
-            <input type="checkbox" id="s-special" style="width:auto; margin-right:10px;" onchange="calculate()"> Specialty
+            <input type="checkbox" id="s-special" style="width:auto; margin-right:10px;" onchange="calculate()"> School Specialty (Half Time/Gold)
         </label>
         
         <div id="calc-results" style="background:#111; padding:10px; margin:10px 0; font-size:12px; border-left:3px solid var(--gold);"></div>
@@ -119,11 +120,67 @@
 </div>
 
 <div id="setup-modal" class="modal"><div class="modal-box">
-    <h2 style="color:var(--gold)">🔌 Cloud Configuration</h2>
-    <input type="text" id="setup-url" placeholder="Apps Script URL">
-    <button class="btn btn-gold" style="width:100%" onclick="saveSetup()">Connect</button>
-    <div id="share-area" style="display:none; text-align:center; margin-top:15px;">
-        <div id="qrcode" style="background:white; padding:10px; display:inline-block;"></div>
+    <h2 style="color:var(--gold)">🔌 Cloud Setup</h2>
+    <div style="display:flex; gap:20px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:280px;">
+            <input type="text" id="setup-url" placeholder="Apps Script URL">
+            <button class="btn btn-gold" style="width:100%" onclick="saveSetup()">Connect</button>
+            <div id="share-area" style="display:none; text-align:center; margin-top:15px;">
+                <div id="qrcode" style="background:white; padding:10px; display:inline-block; border-radius:4px;"></div>
+            </div>
+        </div>
+        <div style="flex:1.5; min-width:300px;">
+            <p style="font-size:12px; color:#aaa; margin-top:0;"><strong>Google Apps Script Code:</strong></p>
+            <textarea id="gas-script-copy" readonly>
+const HEADERS = ["name", "level", "hours", "m", "special", "completed", "notes"];
+const CONFIG_SHEET = "Config";
+
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let bookData = {}; let config = {};
+  ss.getSheets().forEach(s => {
+    let name = s.getName();
+    if(name === CONFIG_SHEET) {
+      let data = s.getDataRange().getValues();
+      data.forEach(row => config[row[0]] = row[1]);
+      return;
+    }
+    let data = s.getDataRange().getValues();
+    let spells = [];
+    if(data.length > 1) {
+      let headers = data[0];
+      for(let i=1; i<data.length; i++) {
+        let obj = {}; headers.forEach((h, idx) => obj[h] = data[i][idx]);
+        spells.push(obj);
+      }
+    }
+    bookData[name] = spells;
+  });
+  return ContentService.createTextOutput(JSON.stringify({books: bookData, config: config})).setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const p = JSON.parse(e.postData.contents);
+    if(p.action === 'saveData') {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      let cSheet = ss.getSheetByName(CONFIG_SHEET) || ss.insertSheet(CONFIG_SHEET);
+      cSheet.clear();
+      let configRows = Object.entries(p.config);
+      if(configRows.length > 0) cSheet.getRange(1, 1, configRows.length, 2).setValues(configRows);
+      Object.keys(p.books).forEach(name => {
+        let s = ss.getSheetByName(name) || ss.insertSheet(name);
+        s.clear();
+        let spells = p.books[name];
+        let rows = [HEADERS];
+        if(spells && spells.length > 0) spells.forEach(sp => rows.push(HEADERS.map(h => sp[h] || "")));
+        s.getRange(1, 1, rows.length, HEADERS.length).setValues(rows);
+      });
+      return ContentService.createTextOutput(JSON.stringify({status: "success"})).setMimeType(ContentService.MimeType.JSON);
+    }
+  } catch(err) { return ContentService.createTextOutput(JSON.stringify({error: err.toString()})).setMimeType(ContentService.MimeType.JSON); }
+}</textarea>
+        </div>
     </div>
     <button class="btn" style="width:100%; margin-top:10px; background:#444; color:white;" onclick="closeModals()">Close</button>
 </div></div>
@@ -134,25 +191,31 @@
     let state = {
         activeTab: "Traveling Tome",
         inventory: { gp: 0 },
+        // D&D 5E DEFAULTS
         config: { baseHours: 2, baseGold: 50, bookCapacities: { "Traveling Tome": 100 } },
         books: { "Traveling Tome": [] }
     };
 
     function init() {
-        const saved = localStorage.getItem('arcane_scribe_v2.2');
+        const params = new URLSearchParams(window.location.search);
+        if(params.get('gas')) {
+            GAS_URL = params.get('gas');
+            localStorage.setItem('spellbook_gas_url', GAS_URL);
+            window.history.replaceState({}, document.title, window.location.pathname);
+        }
+        const saved = localStorage.getItem('arcane_scribe_v2.3');
         if(saved) state = JSON.parse(saved);
         updateInventoryDisplay(); renderTabs(); renderActiveContent();
         if(GAS_URL) pullFromCloud(true);
     }
 
-    // --- Core Logic ---
+    // --- Core PHB Logic ---
     function calculate() {
         const lvl = Math.max(1, parseInt(document.getElementById('s-level').value));
         const spec = document.getElementById('s-special').checked ? 0.5 : 1;
         const targetMin = (lvl * state.config.baseHours * 60) * spec;
         const targetGold = lvl * state.config.baseGold * spec;
         
-        // Capacity Logic
         const currentUsed = getBookUsedPages(state.activeTab);
         const editingId = document.getElementById('s-id').value;
         const oldLvl = editingId !== "" ? Math.max(1, state.books[state.activeTab][editingId].level) : 0;
@@ -162,7 +225,7 @@
         document.getElementById('capacity-warning').style.display = isTooBig ? 'block' : 'none';
         document.getElementById('save-spell-btn').disabled = isTooBig;
 
-        document.getElementById('calc-results').innerHTML = `Requirement: ${targetMin/60}h | Cost: ${targetGold}gp<br>Pages Required: ${lvl} (Free: ${maxPages - currentUsed + oldLvl})`;
+        document.getElementById('calc-results').innerHTML = `Requirement: ${targetMin/60}h | Cost: ${targetGold}gp<br>Pages: ${lvl} (Used ${currentUsed}/${maxPages})`;
     }
 
     function getBookUsedPages(bookName) {
@@ -193,7 +256,6 @@
         updateInventoryDisplay(); closeModals(); renderActiveContent(); triggerAutosave();
     }
 
-    // --- UI/Sync ---
     function renderTabs() {
         const bar = document.getElementById('tab-bar'); bar.innerHTML = '';
         Object.keys(state.books).forEach(b => {
@@ -210,7 +272,6 @@
         const list = document.getElementById('spell-list'); const opt = document.getElementById('options-view'); 
         const stats = document.getElementById('book-stats');
         if(state.activeTab === 'Options') { list.style.display = 'none'; stats.style.display = 'none'; opt.style.display = 'block'; renderBookManager(); return; }
-        
         list.style.display = 'grid'; stats.style.display = 'block'; opt.style.display = 'none';
         list.innerHTML = ''; 
         const used = getBookUsedPages(state.activeTab);
@@ -221,7 +282,7 @@
             const perc = s.completed ? 100 : Math.min(100, ((s.h * 60 + s.m) / targetMin) * 100);
             list.innerHTML += `<div class="spell-card ${s.completed ? 'completed' : ''}"><h3>${s.name}</h3><div class="progress-container"><div class="progress-bar" style="width:${perc}%"></div></div><div style="font-size:11px;">LVL ${s.level} | ${s.h}h ${s.m}m</div><button class="btn" style="background:#3498db; color:white; margin-top:10px; width:100%;" onclick="editSpell(${i})">Edit</button></div>`;
         });
-        stats.innerHTML = `Capacity: ${used} / ${max} Pages`;
+        stats.innerHTML = `Book Capacity: ${used} / ${max} Pages Used`;
         saveState();
     }
 
@@ -242,28 +303,29 @@
             state.books = d.books; if(d.inventory) state.inventory = d.inventory;
             if(d.config) {
                 state.config = { ...d.config, bookCapacities: d.config.bookCapacities ? JSON.parse(d.config.bookCapacities) : {} };
+                state.config.baseHours = state.config.baseHours || 2;
+                state.config.baseGold = state.config.baseGold || 50;
             }
             updateInventoryDisplay(); renderTabs(); renderActiveContent(); 
         }
     }
 
-    // --- Helpers ---
     function renderBookManager() {
         const bl = document.getElementById('book-manager-list'); const cl = document.getElementById('book-capacity-list');
         bl.innerHTML = ''; cl.innerHTML = '';
         Object.keys(state.books).forEach(n => {
             bl.innerHTML += `<div style="display:flex; justify-content:space-between; margin-bottom:5px; background:#111; padding:8px;"><span>${n}</span><button class="btn" style="background:var(--danger); color:white;" onclick="removeBook('${n}')">×</button></div>`;
-            cl.innerHTML += `<label style="font-size:11px;">${n} Max Pages</label><input type="number" value="${state.config.bookCapacities[n] || 100}" onchange="updateBookCapacity('${n}', this.value)">`;
+            cl.innerHTML += `<label style="font-size:11px;">${n} Capacity</label><input type="number" value="${state.config.bookCapacities[n] || 100}" onchange="updateBookCapacity('${n}', this.value)">`;
         });
         document.getElementById('opt-base-hours').value = state.config.baseHours;
         document.getElementById('opt-base-gold').value = state.config.baseGold;
     }
     function updateBookCapacity(n, v) { state.config.bookCapacities[n] = parseInt(v); saveState(); triggerAutosave(); renderActiveContent(); }
-    function adjustInventory() { const v = prompt("GP Stock:", state.inventory.gp); if(v) { state.inventory.gp = parseInt(v); updateInventoryDisplay(); saveState(); triggerAutosave(); } }
+    function adjustInventory() { const v = prompt("Inventory GP:", state.inventory.gp); if(v) { state.inventory.gp = parseInt(v); updateInventoryDisplay(); saveState(); triggerAutosave(); } }
     function updateInventoryDisplay() { document.getElementById('inv-gp').innerText = state.inventory.gp; }
     function updateOptions() { state.config.baseHours = document.getElementById('opt-base-hours').value; state.config.baseGold = document.getElementById('opt-base-gold').value; triggerAutosave(); }
     function triggerAutosave() { if(autosaveTimer) clearTimeout(autosaveTimer); autosaveTimer = setTimeout(() => syncToCloud(true), 2000); }
-    function saveState() { localStorage.setItem('arcane_scribe_v2.2', JSON.stringify(state)); }
+    function saveState() { localStorage.setItem('arcane_scribe_v2.3', JSON.stringify(state)); }
     function closeModals() { document.querySelectorAll('.modal').forEach(m => m.style.display = 'none'); }
     function openSpellModal() { document.getElementById('s-id').value = ""; document.getElementById('s-h').value = 0; document.getElementById('s-m').value = 0; document.getElementById('spell-modal').style.display = 'flex'; calculate(); }
     function editSpell(i) { const s = state.books[state.activeTab][i]; document.getElementById('s-id').value = i; document.getElementById('s-name').value = s.name; document.getElementById('s-level').value = s.level; document.getElementById('s-h').value = s.h; document.getElementById('s-m').value = s.m; document.getElementById('s-special').checked = s.special; document.getElementById('s-completed').checked = s.completed; calculate(); document.getElementById('spell-modal').style.display = 'flex'; }
@@ -273,7 +335,19 @@
     function saveSetup() { GAS_URL = document.getElementById('setup-url').value; localStorage.setItem('spellbook_gas_url', GAS_URL); pullFromCloud(); }
     function addBook() { const n = document.getElementById('new-book-name').value.trim(); if(n && !state.books[n]) { state.books[n] = []; state.config.bookCapacities[n] = 100; renderTabs(); renderBookManager(); triggerAutosave(); } }
     function removeBook(n) { if(confirm("Delete book?")) { delete state.books[n]; if(state.activeTab === n) state.activeTab = Object.keys(state.books)[0]; renderTabs(); renderActiveContent(); renderBookManager(); triggerAutosave(); } }
-    
+    function handleSearch() {
+        const q = document.getElementById('global-search').value.toLowerCase().trim();
+        const list = document.getElementById('spell-list');
+        if(!q) { renderActiveContent(); return; }
+        list.innerHTML = '';
+        Object.keys(state.books).forEach(bn => {
+            state.books[bn].forEach((s, i) => {
+                if(s.name.toLowerCase().includes(q)) {
+                    list.innerHTML += `<div class="spell-card"><h3>${s.name}</h3><p style="font-size:10px; color:var(--gold)">In ${bn}</p></div>`;
+                }
+            });
+        });
+    }
     init();
 </script>
 </body>
