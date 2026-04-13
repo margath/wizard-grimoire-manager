@@ -1,6 +1,6 @@
-# 📜 Arcane Scribe - Version History & Readme
+# 📜 Arcane Scribe - Project Readme
 
-**Arcane Scribe** is a specialized web application designed for Dungeons & Dragons 5e players to manage Wizard spellbooks. It provides a digital interface for tracking the physical constraints of scribing magic, including page counts, gold costs, and transcription time.
+**Arcane Scribe** is a specialized D&D 5e productivity tool designed for Wizards and Game Masters. It manages the logistical complexities of maintaining multiple physical spellbooks, calculating transcription costs, and tracking arcane material wealth.
 
 ---
 
@@ -37,26 +37,62 @@
 * **Dynamic Sheet Sync:** Updated the backend to automatically create or delete actual tabs in the Google Spreadsheet to match the app's state.
 * **Export Protocol:** Enforced header validation to ensure human-readable spreadsheets.
 
-### **v1.6: The Omniscient Search (Current)**
+### **v1.6: The Omniscient Search **
 * **Global Search Bar:** Added a header search that scans every book in the library simultaneously.
 * **Search Context:** Implemented "Book Tags" in search results so users know exactly which grimoire a result belongs to.
 * **Teleportation Logic:** Added a "Go to Book" feature that switches tabs and highlights a spell found via search.
 
+## 🚀 Version Evolution: v1.0 to v2.5
+
+### **v1.0 - v1.5: The Core Pivot**
+* **Total Rebrand:** Transitioned from a generic NPC tracker to a dedicated spellbook manager.
+* **The Library Architect:** Implemented a multi-tab system where each tab represents a physical book, synced directly to unique tabs in a Google Spreadsheet.
+* **Transcription Logic:** Built-in rules for spell levels (1 page per level) and scribing mechanics.
+* **Wizard Specialty:** Added support for half-cost and half-time scribing for specialized schools.
+
+### **v1.6 - v1.8: UX & Discovery**
+* **Omniscient Search:** Added a global search bar in the header to find spells across all grimoires simultaneously.
+* **React-Style Feedback:** Replaced intrusive modals and alerts with a seamless **Toast Notification** system for saving and loading states.
+* **Short Links & QR Codes:** Integrated a dynamic QR generator on the setup screen for instant mobile sharing via URL parameters (`?gas=...`).
+* **Continuous Persistence:** Implemented a debounced **Autosave** engine that pushes changes to the cloud after every edit.
+
+### **v1.9 - v2.2: Advanced Logistics**
+* **The Chronometer:** Shifted from simple hours to granular **Hours & Minutes** tracking with quick-adjust buttons.
+* **Arcane Inventory:** Created a global "Component GP" ledger shared across all books to track ink and fine dust stocks.
+* **Automated Ledger:** Version 2.0 introduced automatic GP deduction from inventory upon spell completion (and refunds upon rollback).
+* **Capacity Hard Limits:** Added "Max Page" configuration per book. The app now prevents scribing new spells if a physical book is full.
+
+### **v2.3 - v2.5: PHB Compliance & Final Polish**
+* **PHB Defaults:** Standardized the app to default to D&D 5e rules: 2 hours and 50gp per spell level.
+* **Persistent Config:** Global scribing rates and book capacities are now saved to a dedicated `Config` sheet in the Google Spreadsheet, ensuring shared libraries stay consistent.
+* **Cantrip Correction:** Refined the level-tracking logic to properly distinguish Cantrips (Level 0) while maintaining the 1-page minimum required for physical storage.
+
 ---
 
-## 🛠️ Technical Setup
+**Current Version:** 2.5  
+**Built for:** Dungeons & Dragons 5th Edition (Wizard Class)
+---
 
-### **Google Sheet Headers**
-To ensure compatibility with the sync engine, every tab in your spreadsheet must contain these headers in Row 1:
-`name` | `level` | `hours` | `special` | `completed` | `notes`
+## 🛠️ Technical Implementation
 
-### **Deployment Code**
-The application requires a **Google Apps Script** deployed as a **Web App** with access set to **"Anyone"**. This script acts as the bridge between the HTML interface and your Google Drive.
+### **Data Architecture**
+The application uses a **hybrid storage model**:
+1.  **Local Storage:** High-speed cache for immediate UI responsiveness.
+2.  **Google Sheets (via GAS):** Primary database for cross-device syncing and permanent backups.
+
+### **Google Sheet Requirement**
+To utilize the cloud features, your spreadsheet must contain:
+* **Spellbook Tabs:** Named after your books.
+* **Config Tab:** To store global variables and book capacities.
+* **Headers (Row 1):** `name`, `level`, `hours`, `m`, `special`, `completed`, `notes`.
+
+### **Cloud Deployment**
+The application requires the **Arcane Scribe Apps Script** (provided in the Setup menu) to be deployed as a Web App with access set to "Anyone."
 
 ---
 
-## 🧪 Current Feature Set
-* **Real-time Progress Bars:** Visual feedback on scribing status.
-* **Automatic Costing:** Calculations based on standard 5e rules ($50gp/2hrs per level$).
-* **Capacity Alerts:** Monitors "Ink Capacity" (pages used vs. book limit).
-* **Cloud & Local Sync:** Hybrid storage ensures you can work offline and sync when ready.
+## 🧪 Key Features at a Glance
+* **Granular Scribing:** Log precise minutes of study during rests.
+* **Inventory Guard:** Visual warnings if your arcane component stock is too low to finish a spell.
+* **Teleportation Search:** Jump from a global search result directly into the correct book and edit screen.
+* **Shareable Grimoires:** Generate a QR code that your DM or party can scan to see your current spellbook in real-time.
